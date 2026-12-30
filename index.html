@@ -479,8 +479,7 @@ function showAnalysis(price,sma,rsi,change){
  document.getElementById("analysis").textContent=message;
 
 }
-
-loadStock();
+loadCompanyNames().then(() => loadStock());
 
 </script>
 <script>
