@@ -645,6 +645,7 @@ if("serviceWorker" in navigator){
 <div class="card">
 <p>Sensitive Index</p>
 <h2 id="sensitiveIndex">Loading...</h2>
+ <span id="sensitiveChange">--</span>
 </div>
 
 <div class="card">
@@ -853,7 +854,7 @@ async function loadMarketDashboard(){
   displayIndex("floatIndex",floatIndex);
 
   displayChange("nepseChange",nepse);
-
+displayChange("sensitiveChange",sensitive);
 // ADDITIONAL MARKET INDEX
 
 const sensitiveFloat = marketIndex(indices,"Sensitive Float Index");
