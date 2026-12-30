@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>NEPSE AI PRO</title>
+
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEPSE AI PRO">
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#0b1220;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:20px;
+ background:#111c30;
+ border-bottom:1px solid #263650;
+}
+
+h1{
+ margin:0;
+ color:#35d6a0;
+ font-size:25px;
+}
+
+header p{
+ color:#9aabc4;
+ margin:7px 0 0;
+}
+
+.container{
+ padding:15px;
+ max-width:900px;
+ margin:auto;
+}
+
+.search{
+ display:flex;
+ gap:8px;
+ margin:15px 0;
+}
+
+input{
+ flex:1;
+ min-width:0;
+ padding:13px;
+ border-radius:8px;
+ border:1px solid #34445e;
+ background:#17243a;
+ color:white;
+ font-size:16px;
+}
+
+button{
+ padding:13px 18px;
+ background:#16b889;
+ color:#071b18;
+ border:0;
+ border-radius:8px;
+ font-weight:bold;
+}
+
+.card{
+ background:#142137;
+ border:1px solid #293b57;
+ border-radius:12px;
+ padding:16px;
+ margin-bottom:13px;
+}
+
+.label{
+ color:#9aabc4;
+ font-size:13px;
+}
+
+.value{
+ font-size:25px;
+ font-weight:bold;
+ margin-top:8px;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+
+.positive{color:#35d6a0}
+.negative{color:#ff6577}
+
+canvas{
+ width:100%;
+ height:220px;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:13px;
+}
+
+th,td{
+ padding:10px 5px;
+ border-bottom:1px solid #293b57;
+ text-align:right;
+}
+
+th:first-child,td:first-child{
+ text-align:left;
+}
+
+.status{
+ color:#f5c76a;
+ font-size:13px;
+ line-height:1.6;
+}
+
+footer{
+ text-align:center;
+ color:#71829b;
+ padding:20px;
+ font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>NEPSE AI PRO</h1>
+<p>Nepal Stock Market Analysis Dashboard</p>
+</header>
+
+<div class="container">
+
+<div class="search">
+<input
+ id="symbol"
+ value="NABIL"
+ placeholder="Company Symbol"
+ onkeydown="if(event.key==='Enter')loadStock()"
+>
+<button onclick="loadStock()">SEARCH</button>
+</div>
+
+<div class="card">
+<div class="label">Selected Company</div>
+<div class="value" id="company">NABIL</div>
+<div class="status" id="status">Loading stock data...</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<div class="label">Last Traded Price (LTP)</div>
+<div class="value" id="ltp">—</div>
+</div>
+
+<div class="card">
+<div class="label">Price Change</div>
+<div class="value" id="change">—</div>
+</div>
+
+<div class="card">
+<div class="label">Volume</div>
+<div class="value" id="volume">—</div>
+</div>
+
+<div class="card">
+<div class="label">Turnover</div>
+<div class="value" id="turnover">—</div>
+</div>
+
+<div class="card">
+<div class="label">RSI (14)</div>
+<div class="value" id="rsi">—</div>
+</div>
+
+<div class="card">
+<div class="label">SMA (20)</div>
+<div class="value" id="sma">—</div>
+</div>
+
+</div>
+
+<div class="card">
+<h3>Price History Chart</h3>
+<canvas id="chart" width="800" height="240"></canvas>
+<div class="status">
+उपलब्ध ऐतिहासिक मूल्य मात्र देखाइन्छ।
+</div>
+</div>
+
+<div class="card">
+<h3>Recent Trading History</h3>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>LTP</th>
+<th>High</th>
+<th>Low</th>
+<th>Volume</th>
+</tr>
+</thead>
+
+<tbody id="history">
+<tr>
+<td colspan="5">Data loading...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Analysis</h3>
+<div id="analysis" class="status">
+डेटा आएपछि विश्लेषण देखिनेछ।
+</div>
+</div>
+
+<footer>
+NEPSE AI PRO
+<br>
+Market data provided by a community data source.
+<br>
+Data may be delayed or unavailable. Not investment advice.
+</footer>
+
+</div>
+
+<script>
+
+// STOCK DATA SOURCE
+const API =
+"https://samirwagle.github.io/Nepse-All-Scraper/docs/api/prices/";
+
+// COMPANY NAME DATABASE
+const companyNames = {
+
+NABIL:"Nabil Bank Limited",
+NICA:"NIC ASIA Bank Limited",
+NIMB:"Nepal Investment Mega Bank Limited",
+SCB:"Standard Chartered Bank Nepal Limited",
+SBI:"Nepal SBI Bank Limited",
+EBL:"Everest Bank Limited",
+HBL:"Himalayan Bank Limited",
+SBL:"Siddhartha Bank Limited",
+SANIMA:"Sanima Bank Limited",
+GBIME:"Global IME Bank Limited",
+CZBIL:"Citizens Bank International Limited",
+MBL:"Machhapuchchhre Bank Limited",
+ADBL:"Agricultural Development Bank Limited",
+BOKL:"Bank of Kathmandu Limited",
+
+NTC:"Nepal Doorsanchar Company Limited",
+NIFRA:"Nepal Infrastructure Bank Limited",
+NRIC:"Nepal Reinsurance Company Limited",
+
+API:"Api Power Company Limited",
+AHPC:"Arun Valley Hydropower Development Company Limited",
+AKPL:"Arun Kabeli Power Limited",
+BPCL:"Butwal Power Company Limited",
+CHCL:"Chilime Hydropower Company Limited",
+HDL:"Himalayan Distillery Limited",
+SHIVM:"Shivam Cement Limited",
+SHL:"Soaltee Hotel Limited",
+TRH:"Taragaon Regency Hotels Limited",
+
+NICL:"Nepal Insurance Company Limited",
+NLIC:"Nepal Life Insurance Company Limited",
+LICN:"Life Insurance Corporation Nepal Limited",
+HRL:"Himalayan Reinsurance Limited",
+
+CBBL:"Chhimek Laghubitta Bittiya Sanstha Limited",
+DDBL:"Deprosc Laghubitta Bittiya Sanstha Limited",
+SADBL:"Shangri-la Development Bank Limited",
+LBBL:"Lumbini Bikas Bank Limited",
+MLBL:"Mahalaxmi Bikas Bank Limited"
+
+};
+
+
+// FORMAT NUMBER
+function number(v){
+ const n=Number(v);
+ return Number.isFinite(n)?n:0;
+}
+
+function format(v){
+ return number(v).toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ });
+}
+
+
+// GET DATA ROWS
+function getRows(json){
+
+ if(Array.isArray(json))return json;
+
+ if(json && Array.isArray(json.data))return json.data;
+
+ if(json && Array.isArray(json.prices))return json.prices;
+
+ if(json && Array.isArray(json.records))return json.records;
+
+ if(json && Array.isArray(json.results))return json.results;
+
+ return [];
+}
+
+
+// LOAD STOCK
+async function loadStock(){
+
+ const symbol=document
+ .getElementById("symbol")
+ .value.trim().toUpperCase();
+
+ if(!symbol){
+  alert("Company symbol लेख्नुहोस्");
+  return;
+ }
+
+ const companyName=companyNames[symbol];
+
+ document.getElementById("company").textContent=
+ companyName ? companyName+" ("+symbol+")" : symbol;
+
+ document.getElementById("status").textContent=
+ "Loading "+symbol+" data...";
+
+ document.getElementById("history").innerHTML=
+ "<tr><td colspan='5'>Loading...</td></tr>";
+
+ try{
+
+  const response=await fetch(
+   API+encodeURIComponent(symbol)+".json"
+  );
+
+  if(!response.ok){
+   throw new Error("Data source returned HTTP "+response.status);
+  }
+
+  const json=await response.json();
+
+  const rows=getRows(json);
+
+  if(!rows.length){
+   throw new Error("ऐतिहासिक data उपलब्ध छैन।");
+  }
+
+  rows.sort((a,b)=>
+   new Date(a.date||a.Date)-new Date(b.date||b.Date)
+  );
+
+  const latest=rows[rows.length-1];
+
+  const previous=rows.length>1
+   ?rows[rows.length-2]
+   :null;
+
+  const price=number(
+   latest.ltp??latest.LTP??latest.close
+  );
+
+  const prev=previous
+   ?number(previous.ltp??previous.LTP??previous.close)
+   :0;
+
+  const change=number(
+   latest.percent_change??
+   latest.change??
+   (prev?((price-prev)/prev)*100:0)
+  );
+
+  const vol=number(latest.qty??latest.volume);
+
+  const turnover=number(latest.turnover);
+
+  document.getElementById("ltp").textContent=
+  price?format(price):"—";
+
+  const changeEl=document.getElementById("change");
+
+  changeEl.textContent=
+  (change>0?"+":"")+format(change)+"%";
+
+  changeEl.className=
+  "value "+(change>=0?"positive":"negative");
+
+  document.getElementById("volume").textContent=
+  format(vol);
+
+  document.getElementById("turnover").textContent=
+  format(turnover);
+
+
+  // SMA 20
+
+  const closes=rows
+   .map(r=>number(r.ltp??r.LTP??r.close))
+   .filter(v=>v>0);
+
+  const sma20=closes.slice(-20).reduce(
+   (a,b)=>a+b,0
+  )/Math.min(20,closes.length);
+
+  document.getElementById("sma").textContent=
+  closes.length?format(sma20):"—";
+
+
+  // RSI 14
+
+  const rsi=calculateRSI(closes);
+
+  document.getElementById("rsi").textContent=
+  rsi===null?"—":format(rsi);
+
+
+  // STATUS
+
+  document.getElementById("status").textContent=
+  "Data loaded. Latest available record: "+
+  (latest.date||latest.Date||"Date unavailable");
+
+
+  // HISTORY TABLE
+
+  document.getElementById("history").innerHTML=
+  rows.slice(-12).reverse().map(r=>`
+
+   <tr>
+    <td>${r.date||r.Date||"—"}</td>
+    <td>${format(r.ltp??r.LTP??r.close)}</td>
+    <td>${format(r.high??r.High)}</td>
+    <td>${format(r.low??r.Low)}</td>
+    <td>${format(r.qty??r.volume)}</td>
+   </tr>
+
+  `).join("");
+
+
+  // CHART
+
+  drawChart(closes);
+
+
+  // ANALYSIS
+
+  showAnalysis(price,sma20,rsi,change);
+
+ }catch(error){
+
+  document.getElementById("status").textContent=
+  "Data load हुन सकेन: "+error.message;
+
+  document.getElementById("ltp").textContent="—";
+  document.getElementById("change").textContent="—";
+  document.getElementById("volume").textContent="—";
+  document.getElementById("turnover").textContent="—";
+  document.getElementById("rsi").textContent="—";
+  document.getElementById("sma").textContent="—";
+
+  document.getElementById("history").innerHTML=
+  "<tr><td colspan='5'>उपलब्ध data छैन।</td></tr>";
+
+  document.getElementById("analysis").textContent=
+  "यो data source बाट वास्तविक मूल्य प्राप्त भएन। नक्कली मूल्य देखाइएको छैन।";
+
+  drawChart([]);
+
+ }
+
+}
+
+
+// RSI CALCULATION
+function calculateRSI(values){
+
+ if(values.length<15)return null;
+
+ let gains=0;
+ let losses=0;
+
+ for(let i=values.length-14;i<values.length;i++){
+
+  const d=values[i]-values[i-1];
+
+  if(d>0)gains+=d;
+  else losses-=d;
+
+ }
+
+ if(losses===0)return 100;
+
+ const rs=(gains/14)/(losses/14);
+
+ return 100-(100/(1+rs));
+
+}
+
+
+// DRAW CHART
+function drawChart(values){
+
+ const canvas=document.getElementById("chart");
+
+ const ctx=canvas.getContext("2d");
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ if(!values.length){
+
+  ctx.fillStyle="#9aabc4";
+  ctx.font="16px Arial";
+
+  ctx.fillText(
+   "No historical price data available",
+   20,110
+  );
+
+  return;
+ }
+
+ const data=values.slice(-60);
+
+ const min=Math.min(...data);
+ const max=Math.max(...data);
+
+ const range=max-min||1;
+
+ ctx.strokeStyle="#35d6a0";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+
+ data.forEach((v,i)=>{
+
+  const x=20+i*(760/Math.max(data.length-1,1));
+
+  const y=210-((v-min)/range)*180;
+
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+
+ });
+
+ ctx.stroke();
+
+ ctx.fillStyle="#9aabc4";
+ ctx.font="12px Arial";
+
+ ctx.fillText("Low: "+format(min),20,235);
+ ctx.fillText("High: "+format(max),680,235);
+
+}
+
+
+// ANALYSIS
+function showAnalysis(price,sma,rsi,change){
+
+ let message="";
+
+ if(!price){
+
+  message="पर्याप्त मूल्य डेटा छैन।";
+
+ }else{
+
+  message="मूल्य परिवर्तन: "+format(change)+"%. ";
+
+  message+=price>sma
+   ?"मूल्य SMA20 भन्दा माथि छ। "
+   :"मूल्य SMA20 भन्दा तल छ। ";
+
+  if(rsi===null){
+   message+="RSI निकाल्न पर्याप्त data छैन।";
+  }
+  else if(rsi>=70){
+   message+="RSI 70 भन्दा माथि छ (Overbought क्षेत्र)।";
+  }
+  else if(rsi<=30){
+   message+="RSI 30 भन्दा तल छ (Oversold क्षेत्र)।";
+  }
+  else{
+   message+="RSI सामान्य क्षेत्रमा छ।";
+  }
+
+ }
+
+ document.getElementById("analysis").textContent=message;
+
+}
+
+
+// INITIAL LOAD
+loadStock();
+
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+
+ window.addEventListener("load",()=>{
+
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.log("PWA setup:",error));
+
+ });
+
+}
+</script>
+
+</body>
+</html>
