@@ -207,7 +207,28 @@ NEPSE AI PRO | Market data provided by a community data source.
 <script>
 
 const API = "https://samirwagle.github.io/Nepse-All-Scraper/docs/api/prices/";
+const COMPANY_API = "https://samirwagle.github.io/Nepse-All-Scraper/docs/api/companies.json";
 
+let companyNames = {};
+
+async function loadCompanyNames() {
+  try {
+    const response = await fetch(COMPANY_API);
+    if (!response.ok) throw new Error("Company list unavailable");
+
+    const data = await response.json();
+    const companies = Array.isArray(data) ? data : (data.data || data.companies || []);
+
+    companies.forEach(item => {
+      const symbol = String(item.symbol || item.Symbol || "").toUpperCase();
+      const name = item.company_name || item.name || item.company || "";
+
+      if (symbol && name) companyNames[symbol] = name;
+    });
+  } catch (error) {
+    console.log("Company list unavailable", error);
+  }
+}
 function number(v){
 
  const n=Number(v);
@@ -244,7 +265,8 @@ async function loadStock(){
 
  if(!symbol){alert("Company symbol लेख्नुहोस्");return;}
 
- document.getElementById("company").textContent=symbol;
+ document.getElementById("company").textContent =
+companyNames[symbol] ? companyNames[symbol] + " (" + symbol + ")" : symbol;
 
  document.getElementById("status").textContent="Loading "+symbol+" data...";
 
