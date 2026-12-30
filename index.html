@@ -629,6 +629,275 @@ if("serviceWorker" in navigator){
 
 }
 </script>
+<!-- MARKET DASHBOARD -->
+<section style="margin:20px 0;padding:15px;background:#142137;border:1px solid #293b57;border-radius:12px">
 
+<h2 style="color:#35d6a0;margin-top:0">📊 NEPSE MARKET DASHBOARD</h2>
+
+<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+
+<div class="card">
+<p>NEPSE Index</p>
+<h2 id="nepseIndex">Loading...</h2>
+<span id="nepseChange">--</span>
+</div>
+
+<div class="card">
+<p>Sensitive Index</p>
+<h2 id="sensitiveIndex">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Float Index</p>
+<h2 id="floatIndex">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Turnover</p>
+<h2 id="marketTurnover">Loading...</h2>
+</div>
+
+</div>
+
+<h3>🔥 Top Gainers</h3>
+<div id="topGainers">Data loading...</div>
+
+<h3>📉 Top Losers</h3>
+<div id="topLosers">Data loading...</div>
+
+<h3>💰 Top Turnover</h3>
+<div id="topTurnover">Data loading...</div>
+
+<p id="marketDate" style="color:#9aabc4">Market date: --</p>
+
+</section>
+<!-- END MARKET DASHBOARD -->
+ <script>
+
+// NEPSE AI PRO - MARKET DASHBOARD
+
+const MARKET_API =
+"https://raw.githubusercontent.com/Shubhamnpk/yonepse/main/data/market/";
+
+async function marketFetch(file){
+
+ const response = await fetch(MARKET_API + file);
+
+ if(!response.ok){
+  throw new Error("Data unavailable: "+file);
+ }
+
+ return await response.json();
+
+}
+
+function marketNumber(value){
+
+ const n = Number(value);
+
+ return Number.isFinite(n) ? n : 0;
+
+}
+
+function marketFormat(value){
+
+ return marketNumber(value).toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ });
+
+}
+
+function marketIndex(data,name){
+
+ return data.find(x =>
+  String(x.index).toLowerCase() === name.toLowerCase()
+ );
+
+}
+
+function displayIndex(element,value){
+
+ document.getElementById(element).textContent =
+ value ? marketFormat(value.currentValue ?? value.close) : "N/A";
+
+}
+
+function displayChange(element,value){
+
+ const el = document.getElementById(element);
+
+ if(!value){
+  el.textContent = "N/A";
+  return;
+ }
+
+ const change = marketNumber(value.perChange);
+
+ el.textContent =
+ (change > 0 ? "+" : "") + marketFormat(change) + "%";
+
+ el.style.color =
+ change >= 0 ? "#35d6a0" : "#ff6262";
+
+}
+
+
+// TOP STOCK TABLE
+
+function marketTable(element,rows,type){
+
+ const box = document.getElementById(element);
+
+ if(!Array.isArray(rows) || !rows.length){
+
+  box.textContent = "Data unavailable";
+
+  return;
+
+ }
+
+ box.innerHTML = `
+ <div style="overflow-x:auto">
+ <table style="width:100%;border-collapse:collapse">
+
+ <thead>
+ <tr>
+ <th>Symbol</th>
+ <th>Company</th>
+ <th>Price</th>
+ <th>Change</th>
+ </tr>
+ </thead>
+
+ <tbody>
+
+ ${rows.slice(0,5).map(stock=>{
+
+  const price =
+  stock.ltp ?? stock.closingPrice ?? stock.lastTradedPrice;
+
+  const change =
+  stock.percentageChange ?? stock.percentChange ?? 0;
+
+  return `
+  <tr>
+  <td>${stock.symbol || "—"}</td>
+  <td>${stock.securityName || "—"}</td>
+  <td>${marketFormat(price)}</td>
+  <td>${marketFormat(change)}%</td>
+  </tr>
+  `;
+
+ }).join("")}
+
+ </tbody>
+ </table>
+ </div>
+ `;
+
+}
+
+
+// LOAD MARKET DASHBOARD
+
+async function loadMarketDashboard(){
+
+ const status = document.getElementById("marketDate");
+
+ status.textContent = "Loading market data...";
+
+ try{
+
+  const [indices,summary,stocks] = await Promise.all([
+
+   marketFetch("indices.json"),
+
+   marketFetch("summary.json"),
+
+   marketFetch("top_stocks.json")
+
+  ]);
+
+
+  // INDEX DATA
+
+  const nepse = marketIndex(indices,"NEPSE Index");
+
+  const sensitive = marketIndex(indices,"Sensitive Index");
+
+  const floatIndex = marketIndex(indices,"Float Index");
+
+
+  displayIndex("nepseIndex",nepse);
+
+  displayIndex("sensitiveIndex",sensitive);
+
+  displayIndex("floatIndex",floatIndex);
+
+  displayChange("nepseChange",nepse);
+
+
+  // MARKET TURNOVER
+
+  const turnover = summary.find(x =>
+   String(x.detail).toLowerCase().includes("total turnover")
+  );
+
+  document.getElementById("marketTurnover").textContent =
+  turnover ? "Rs. "+marketFormat(turnover.value) : "N/A";
+
+
+  // TOP GAINERS
+
+  marketTable(
+   "topGainers",
+   stocks.top_gainer,
+   "gainer"
+  );
+
+
+  // TOP LOSERS
+
+  marketTable(
+   "topLosers",
+   stocks.top_loser,
+   "loser"
+  );
+
+
+  // TOP TURNOVER
+
+  marketTable(
+   "topTurnover",
+   stocks.top_turnover,
+   "turnover"
+  );
+
+
+  // LATEST DATA DATE
+
+  const latestDate = indices[0]?.generatedTime;
+
+  status.textContent =
+  "Data updated: "+
+  (latestDate ? new Date(latestDate).toLocaleString("en-GB") : "Date unavailable");
+
+ }catch(error){
+
+  console.error("Market Dashboard:",error);
+
+  status.textContent =
+  "Market data load हुन सकेन। पछि फेरि प्रयास गर्नुहोस्।";
+
+ }
+
+}
+
+
+// START DASHBOARD
+
+loadMarketDashboard();
+
+</script>
 </body>
 </html>
