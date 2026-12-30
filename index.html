@@ -740,7 +740,6 @@ function displayIndex(element,value){
  value ? marketFormat(value.currentValue ?? value.close) : "N/A";
 
 }
-
 function displayChange(element,value){
 
  const el = document.getElementById(element);
@@ -750,13 +749,19 @@ function displayChange(element,value){
   return;
  }
 
- const change = marketNumber(value.perChange);
+ const points = marketNumber(value.change);
+ const percent = marketNumber(value.perChange);
 
- el.textContent =
- (change > 0 ? "+" : "") + marketFormat(change) + "%";
+ const pointText =
+ (points > 0 ? "+" : "") + marketFormat(points) + " points";
+
+ const percentText =
+ (percent > 0 ? "+" : "") + marketFormat(percent) + "%";
+
+ el.textContent = pointText + " (" + percentText + ")";
 
  el.style.color =
- change >= 0 ? "#35d6a0" : "#ff6262";
+ points >= 0 ? "#35d6a0" : "#ff6262";
 
 }
 
