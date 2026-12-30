@@ -656,7 +656,25 @@ if("serviceWorker" in navigator){
 <p>Total Turnover</p>
 <h2 id="marketTurnover">Loading...</h2>
 </div>
+<div class="card">
+<p>Sensitive Float Index</p>
+<h2 id="sensitiveFloatIndex">Loading...</h2>
+</div>
 
+<div class="card">
+<p>Total Transactions</p>
+<h2 id="totalTransactions">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Traded Shares</p>
+<h2 id="totalTradedShares">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Scrips Traded</p>
+<h2 id="totalScrips">Loading...</h2>
+</div>
 </div>
 
 <h3>🔥 Top Gainers</h3>
@@ -836,7 +854,33 @@ async function loadMarketDashboard(){
 
   displayChange("nepseChange",nepse);
 
+// ADDITIONAL MARKET INDEX
 
+const sensitiveFloat = marketIndex(indices,"Sensitive Float Index");
+
+displayIndex("sensitiveFloatIndex",sensitiveFloat);
+
+
+// ADDITIONAL MARKET STATISTICS
+
+function marketSummary(detail){
+
+ const item = summary.find(x =>
+  String(x.detail).toLowerCase().includes(detail.toLowerCase())
+ );
+
+ return item ? marketFormat(item.value) : "N/A";
+
+}
+
+document.getElementById("totalTransactions").textContent =
+marketSummary("Total Transactions");
+
+document.getElementById("totalTradedShares").textContent =
+marketSummary("Total Traded Shares");
+
+document.getElementById("totalScrips").textContent =
+marketSummary("Total Scrips Traded");
   // MARKET TURNOVER
 
   const turnover = summary.find(x =>
