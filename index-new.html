@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>NEPSE AI PRO</title>
+
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEPSE AI PRO">
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#0b1220;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:20px;
+ background:#111c30;
+ border-bottom:1px solid #263650;
+}
+
+h1{
+ margin:0;
+ color:#35d6a0;
+ font-size:25px;
+}
+
+header p{
+ color:#9aabc4;
+ margin:7px 0 0;
+}
+
+.container{
+ padding:15px;
+ max-width:900px;
+ margin:auto;
+}
+
+.search{
+ display:flex;
+ gap:8px;
+ margin:15px 0;
+}
+
+input{
+ flex:1;
+ min-width:0;
+ padding:13px;
+ border-radius:8px;
+ border:1px solid #34445e;
+ background:#17243a;
+ color:white;
+ font-size:16px;
+}
+
+button{
+ padding:13px 18px;
+ background:#16b889;
+ color:#071b18;
+ border:0;
+ border-radius:8px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.card{
+ background:#142137;
+ border:1px solid #293b57;
+ border-radius:12px;
+ padding:16px;
+ margin-bottom:13px;
+}
+
+.label{
+ color:#9aabc4;
+ font-size:13px;
+}
+
+.value{
+ font-size:25px;
+ font-weight:bold;
+ margin-top:8px;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+
+.positive{color:#35d6a0}
+.negative{color:#ff6577}
+
+canvas{
+ width:100%;
+ height:220px;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:13px;
+}
+
+th,td{
+ padding:10px 5px;
+ border-bottom:1px solid #293b57;
+ text-align:right;
+}
+
+th:first-child,td:first-child{
+ text-align:left;
+}
+
+.status{
+ color:#f5c76a;
+ font-size:13px;
+ line-height:1.6;
+}
+
+footer{
+ text-align:center;
+ color:#71829b;
+ padding:20px;
+ font-size:12px;
+}
+
+/* HISTORICAL PERFORMANCE */
+
+.performance-section{
+ max-width:1100px;
+ margin:20px auto;
+ padding:15px;
+}
+
+.performance-title{
+ color:#35d6a0;
+ margin-top:0;
+}
+
+.period-buttons{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:8px;
+ margin:15px 0;
+}
+
+.period-btn{
+ background:#263650;
+ color:white;
+ padding:12px 5px;
+ border:1px solid #3a506f;
+}
+
+.period-btn.active{
+ background:#16b889;
+ color:#071b18;
+ border-color:#16b889;
+}
+
+.performance-search{
+ display:flex;
+ gap:8px;
+ margin:15px 0;
+}
+
+.performance-search input{
+ width:100%;
+}
+
+.performance-result{
+ background:#17243a;
+ border:1px solid #34445e;
+ border-radius:10px;
+ padding:15px;
+ margin-top:12px;
+ display:none;
+}
+
+.performance-result-grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+
+.performance-number{
+ font-size:19px;
+ font-weight:bold;
+ margin-top:5px;
+}
+
+.performance-table-wrap{
+ overflow-x:auto;
+ width:100%;
+}
+
+.performance-table{
+ min-width:650px;
+}
+
+.performance-table th{
+ color:#9aabc4;
+ white-space:nowrap;
+}
+
+.performance-table td{
+ white-space:nowrap;
+}
+
+.performance-loading{
+ color:#f5c76a;
+ padding:15px 0;
+}
+
+.performance-note{
+ color:#9aabc4;
+ font-size:12px;
+ line-height:1.6;
+}
+
+.performance-heading{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ flex-wrap:wrap;
+}
+
+@media(max-width:600px){
+
+ .period-buttons{
+  grid-template-columns:repeat(2,1fr);
+ }
+
+ .performance-section{
+  padding:10px;
+ }
+
+ .performance-result-grid{
+  grid-template-columns:1fr 1fr;
+ }
+
+ .performance-search{
+  flex-direction:column;
+ }
+
+ .performance-search button{
+  width:100%;
+ }
+
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>NEPSE AI PRO</h1>
+<p>Nepal Stock Market Analysis Dashboard</p>
+</header>
+
+<div class="container">
+
+<div class="search">
+<input
+ id="symbol"
+ value="NABIL"
+ placeholder="Company Symbol"
+ onkeydown="if(event.key==='Enter')loadStock()"
+>
+<button onclick="loadStock()">SEARCH</button>
+</div>
+
+<div class="card">
+<div class="label">Selected Company</div>
+<div class="value" id="company">NABIL</div>
+<div class="status" id="status">Loading stock data...</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<div class="label">Last Traded Price (LTP)</div>
+<div class="value" id="ltp">—</div>
+</div>
+
+<div class="card">
+<div class="label">Price Change</div>
+<div class="value" id="change">—</div>
+</div>
+
+<div class="card">
+<div class="label">Volume</div>
+<div class="value" id="volume">—</div>
+</div>
+
+<div class="card">
+<div class="label">Turnover</div>
+<div class="value" id="turnover">—</div>
+</div>
+
+<div class="card">
+<div class="label">RSI (14)</div>
+<div class="value" id="rsi">—</div>
+</div>
+
+<div class="card">
+<div class="label">SMA (20)</div>
+<div class="value" id="sma">—</div>
+</div>
+
+</div>
+
+<div class="card">
+<h3>Price History Chart</h3>
+<canvas id="chart" width="800" height="240"></canvas>
+<div class="status">
+उपलब्ध ऐतिहासिक मूल्य मात्र देखाइन्छ।
+</div>
+</div>
+
+<div class="card">
+<h3>Recent Trading History</h3>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>LTP</th>
+<th>High</th>
+<th>Low</th>
+<th>Volume</th>
+</tr>
+</thead>
+
+<tbody id="history">
+<tr>
+<td colspan="5">Data loading...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Analysis</h3>
+<div id="analysis" class="status">
+डेटा आएपछि विश्लेषण देखिनेछ।
+</div>
+</div>
+
+</div>
+
+<!-- HISTORICAL PERFORMANCE SECTION -->
+
+<section class="performance-section">
+
+<div class="card">
+
+<div class="performance-heading">
+<h2 class="performance-title">
+📈 Historical Stock Performance
+</h2>
+<span class="status" id="performanceDate">
+Loading data...
+</span>
+</div>
+
+<p class="performance-note">
+छनोट गरेको अवधिमा सबैभन्दा धेरै बढेका र घटेका शेयर हेर्नुहोस्।
+</p>
+
+<div class="period-buttons">
+
+<button class="period-btn active"
+ data-period="1y"
+ onclick="selectPerformancePeriod('1y',this)">
+1 Year
+</button>
+
+<button class="period-btn"
+ data-period="6m"
+ onclick="selectPerformancePeriod('6m',this)">
+6 Months
+</button>
+
+<button class="period-btn"
+ data-period="1m"
+ onclick="selectPerformancePeriod('1m',this)">
+1 Month
+</button>
+
+<button class="period-btn"
+ data-period="1w"
+ onclick="selectPerformancePeriod('1w',this)">
+1 Week
+</button>
+
+</div>
+
+<div class="performance-search">
+
+<input
+ id="performanceSymbol"
+ placeholder="Stock Symbol लेख्नुहोस् (जस्तै NABIL)"
+ onkeydown="if(event.key==='Enter')searchHistoricalStock()"
+>
+
+<button onclick="searchHistoricalStock()">
+SEARCH STOCK
+</button>
+
+</div>
+
+<div id="performanceSearchResult"
+ class="performance-result">
+</div>
+
+</div>
+
+<div class="card">
+
+<h3 class="positive">🚀 Top 10 Gainers</h3>
+
+<div id="historicalGainers"
+ class="performance-loading">
+Loading historical gainers...
+</div>
+
+</div>
+
+<div class="card">
+
+<h3 class="negative">📉 Top 10 Losers</h3>
+
+<div id="historicalLosers"
+ class="performance-loading">
+Loading historical losers...
+</div>
+
+</div>
+
+<p class="performance-note">
+नोट: यो उपलब्ध LTP इतिहासमा आधारित मूल्य परिवर्तन हो।
+Corporate action समायोजन वा dividend सहितको total return होइन।
+डेटा उपलब्धता र स्रोतको ढिलाइका कारण नतिजा फरक पर्न सक्छ।
+</p>
+
+</section>
+
+<footer>
+NEPSE AI PRO
+<br>
+Market data provided by a community data source.
+<br>
+Data may be delayed or unavailable. Not investment advice.
+</footer>
+<script>
+
+// STOCK DATA SOURCE
+const API =
+"https://samirwagle.github.io/Nepse-All-Scraper/docs/api/prices/";
+
+// COMPANY NAME DATABASE
+const companyNames = {
+
+NABIL:"Nabil Bank Limited",
+NICA:"NIC ASIA Bank Limited",
+NIMB:"Nepal Investment Mega Bank Limited",
+SCB:"Standard Chartered Bank Nepal Limited",
+SBI:"Nepal SBI Bank Limited",
+EBL:"Everest Bank Limited",
+HBL:"Himalayan Bank Limited",
+SBL:"Siddhartha Bank Limited",
+SANIMA:"Sanima Bank Limited",
+GBIME:"Global IME Bank Limited",
+CZBIL:"Citizens Bank International Limited",
+MBL:"Machhapuchchhre Bank Limited",
+ADBL:"Agricultural Development Bank Limited",
+BOKL:"Bank of Kathmandu Limited",
+
+NTC:"Nepal Doorsanchar Company Limited",
+NIFRA:"Nepal Infrastructure Bank Limited",
+NRIC:"Nepal Reinsurance Company Limited",
+
+API:"Api Power Company Limited",
+AHPC:"Arun Valley Hydropower Development Company Limited",
+AKPL:"Arun Kabeli Power Limited",
+BPCL:"Butwal Power Company Limited",
+CHCL:"Chilime Hydropower Company Limited",
+HDL:"Himalayan Distillery Limited",
+SHIVM:"Shivam Cement Limited",
+SHL:"Soaltee Hotel Limited",
+TRH:"Taragaon Regency Hotels Limited",
+
+NICL:"Nepal Insurance Company Limited",
+NLIC:"Nepal Life Insurance Company Limited",
+LICN:"Life Insurance Corporation Nepal Limited",
+HRL:"Himalayan Reinsurance Limited",
+
+CBBL:"Chhimek Laghubitta Bittiya Sanstha Limited",
+DDBL:"Deprosc Laghubitta Bittiya Sanstha Limited",
+SADBL:"Shangri-la Development Bank Limited",
+LBBL:"Lumbini Bikas Bank Limited",
+MLBL:"Mahalaxmi Bikas Bank Limited"
+
+};
+
+
+// FORMAT NUMBER
+function number(v){
+ const n=Number(v);
+ return Number.isFinite(n)?n:0;
+}
+
+function format(v){
+ return number(v).toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ });
+}
+
+
+// GET DATA ROWS
+function getRows(json){
+
+ if(Array.isArray(json))return json;
+
+ if(json && Array.isArray(json.data))return json.data;
+
+ if(json && Array.isArray(json.prices))return json.prices;
+
+ if(json && Array.isArray(json.records))return json.records;
+
+ if(json && Array.isArray(json.results))return json.results;
+
+ return [];
+}
+
+
+// LOAD STOCK
+async function loadStock(){
+
+ const symbol=document
+ .getElementById("symbol")
+ .value.trim().toUpperCase();
+
+ if(!symbol){
+  alert("Company symbol लेख्नुहोस्");
+  return;
+ }
+
+ const companyName=companyNames[symbol];
+
+ document.getElementById("company").textContent=
+ companyName ? companyName+" ("+symbol+")" : symbol;
+
+ document.getElementById("status").textContent=
+ "Loading "+symbol+" data...";
+
+ document.getElementById("history").innerHTML=
+ "<tr><td colspan='5'>Loading...</td></tr>";
+
+ try{
+
+  const response=await fetch(
+   API+encodeURIComponent(symbol)+".json"
+  );
+
+  if(!response.ok){
+   throw new Error("Data source returned HTTP "+response.status);
+  }
+
+  const json=await response.json();
+
+  const rows=getRows(json);
+
+  if(!rows.length){
+   throw new Error("ऐतिहासिक data उपलब्ध छैन।");
+  }
+
+  rows.sort((a,b)=>
+   new Date(a.date||a.Date)-new Date(b.date||b.Date)
+  );
+
+  const latest=rows[rows.length-1];
+
+  const previous=rows.length>1
+   ?rows[rows.length-2]
+   :null;
+
+  const price=number(
+   latest.ltp??latest.LTP??latest.close
+  );
+
+  const prev=previous
+   ?number(previous.ltp??previous.LTP??previous.close)
+   :0;
+
+  const change=number(
+   latest.percent_change??
+   latest.change??
+   (prev?((price-prev)/prev)*100:0)
+  );
+
+  const vol=number(latest.qty??latest.volume);
+
+  const turnover=number(latest.turnover);
+
+  document.getElementById("ltp").textContent=
+  price?format(price):"—";
+
+  const changeEl=document.getElementById("change");
+
+  changeEl.textContent=
+  (change>0?"+":"")+format(change)+"%";
+
+  changeEl.className=
+  "value "+(change>=0?"positive":"negative");
+
+  document.getElementById("volume").textContent=
+  format(vol);
+
+  document.getElementById("turnover").textContent=
+  format(turnover);
+
+
+  // SMA 20
+
+  const closes=rows
+   .map(r=>number(r.ltp??r.LTP??r.close))
+   .filter(v=>v>0);
+
+  const sma20=closes.slice(-20).reduce(
+   (a,b)=>a+b,0
+  )/Math.min(20,closes.length);
+
+  document.getElementById("sma").textContent=
+  closes.length?format(sma20):"—";
+
+
+  // RSI 14
+
+  const rsi=calculateRSI(closes);
+
+  document.getElementById("rsi").textContent=
+  rsi===null?"—":format(rsi);
+
+
+  // STATUS
+
+  document.getElementById("status").textContent=
+  "Data loaded. Latest available record: "+
+  (latest.date||latest.Date||"Date unavailable");
+
+
+  // HISTORY TABLE
+
+  document.getElementById("history").innerHTML=
+  rows.slice(-12).reverse().map(r=>`
+
+   <tr>
+    <td>${r.date||r.Date||"—"}</td>
+    <td>${format(r.ltp??r.LTP??r.close)}</td>
+    <td>${format(r.high??r.High)}</td>
+    <td>${format(r.low??r.Low)}</td>
+    <td>${format(r.qty??r.volume)}</td>
+   </tr>
+
+  `).join("");
+
+
+  // CHART
+
+  drawChart(closes);
+
+
+  // ANALYSIS
+
+  showAnalysis(price,sma20,rsi,change);
+
+ }catch(error){
+
+  document.getElementById("status").textContent=
+  "Data load हुन सकेन: "+error.message;
+
+  document.getElementById("ltp").textContent="—";
+  document.getElementById("change").textContent="—";
+  document.getElementById("volume").textContent="—";
+  document.getElementById("turnover").textContent="—";
+  document.getElementById("rsi").textContent="—";
+  document.getElementById("sma").textContent="—";
+
+  document.getElementById("history").innerHTML=
+  "<tr><td colspan='5'>उपलब्ध data छैन।</td></tr>";
+
+  document.getElementById("analysis").textContent=
+  "यो data source बाट वास्तविक मूल्य प्राप्त भएन। नक्कली मूल्य देखाइएको छैन।";
+
+  drawChart([]);
+
+ }
+
+}
+
+
+// RSI CALCULATION
+function calculateRSI(values){
+
+ if(values.length<15)return null;
+
+ let gains=0;
+ let losses=0;
+
+ for(let i=values.length-14;i<values.length;i++){
+
+  const d=values[i]-values[i-1];
+
+  if(d>0)gains+=d;
+  else losses-=d;
+
+ }
+
+ if(losses===0)return 100;
+
+ const rs=(gains/14)/(losses/14);
+
+ return 100-(100/(1+rs));
+
+}
+
+
+// DRAW CHART
+function drawChart(values){
+
+ const canvas=document.getElementById("chart");
+
+ const ctx=canvas.getContext("2d");
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ if(!values.length){
+
+  ctx.fillStyle="#9aabc4";
+  ctx.font="16px Arial";
+
+  ctx.fillText(
+   "No historical price data available",
+   20,110
+  );
+
+  return;
+ }
+
+ const data=values.slice(-60);
+
+ const min=Math.min(...data);
+ const max=Math.max(...data);
+
+ const range=max-min||1;
+
+ ctx.strokeStyle="#35d6a0";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+
+ data.forEach((v,i)=>{
+
+  const x=20+i*(760/Math.max(data.length-1,1));
+
+  const y=210-((v-min)/range)*180;
+
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+
+ });
+
+ ctx.stroke();
+
+ ctx.fillStyle="#9aabc4";
+ ctx.font="12px Arial";
+
+ ctx.fillText("Low: "+format(min),20,235);
+ ctx.fillText("High: "+format(max),680,235);
+
+}
+
+
+// ANALYSIS
+function showAnalysis(price,sma,rsi,change){
+
+ let message="";
+
+ if(!price){
+
+  message="पर्याप्त मूल्य डेटा छैन।";
+
+ }else{
+
+  message="मूल्य परिवर्तन: "+format(change)+"%. ";
+
+  message+=price>sma
+   ?"मूल्य SMA20 भन्दा माथि छ। "
+   :"मूल्य SMA20 भन्दा तल छ। ";
+
+  if(rsi===null){
+   message+="RSI निकाल्न पर्याप्त data छैन।";
+  }
+  else if(rsi>=70){
+   message+="RSI 70 भन्दा माथि छ (Overbought क्षेत्र)।";
+  }
+  else if(rsi<=30){
+   message+="RSI 30 भन्दा तल छ (Oversold क्षेत्र)।";
+  }
+  else{
+   message+="RSI सामान्य क्षेत्रमा छ।";
+  }
+
+ }
+
+ document.getElementById("analysis").textContent=message;
+
+}
+
+
+// INITIAL LOAD
+loadStock();
+
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+
+ window.addEventListener("load",()=>{
+
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.log("PWA setup:",error));
+
+ });
+
+}
+</script>
+
+<!-- MARKET DASHBOARD -->
+<section style="margin:20px auto;padding:15px;background:#142137;border:1px solid #293b57;border-radius:12px;max-width:1100px">
+
+<h2 style="color:#35d6a0;margin-top:0">📊 NEPSE MARKET DASHBOARD</h2>
+
+<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+
+<div class="card">
+<p>NEPSE Index</p>
+<h2 id="nepseIndex">Loading...</h2>
+<span id="nepseChange">--</span>
+</div>
+
+<div class="card">
+<p>Sensitive Index</p>
+<h2 id="sensitiveIndex">Loading...</h2>
+<span id="sensitiveChange">--</span>
+</div>
+
+<div class="card">
+<p>Float Index</p>
+<h2 id="floatIndex">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Turnover</p>
+<h2 id="marketTurnover">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Sensitive Float Index</p>
+<h2 id="sensitiveFloatIndex">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Transactions</p>
+<h2 id="totalTransactions">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Traded Shares</p>
+<h2 id="totalTradedShares">Loading...</h2>
+</div>
+
+<div class="card">
+<p>Total Scrips Traded</p>
+<h2 id="totalScrips">Loading...</h2>
+</div>
+
+</div>
+
+<h3>🔥 Top Gainers</h3>
+<div id="topGainers">Data loading...</div>
+
+<h3>📉 Top Losers</h3>
+<div id="topLosers">Data loading...</div>
+
+<h3>💰 Top Turnover</h3>
+<div id="topTurnover">Data loading...</div>
+
+<p id="marketDate" style="color:#9aabc4">Market date: --</p>
+
+</section>
+<!-- END MARKET DASHBOARD -->
+  <script>
+
+// NEPSE AI PRO - MARKET DASHBOARD
+
+const MARKET_API =
+"https://raw.githubusercontent.com/Shubhamnpk/yonepse/main/data/market/";
+
+async function marketFetch(file){
+
+ const response = await fetch(MARKET_API + file);
+
+ if(!response.ok){
+  throw new Error("Data unavailable: "+file);
+ }
+
+ return await response.json();
+
+}
+
+function marketNumber(value){
+
+ const n = Number(value);
+
+ return Number.isFinite(n) ? n : 0;
+
+}
+
+function marketFormat(value){
+
+ return marketNumber(value).toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ });
+
+}
+
+function marketIndex(data,name){
+
+ return data.find(x =>
+  String(x.index).toLowerCase() === name.toLowerCase()
+ );
+
+}
+
+function displayIndex(element,value){
+
+ document.getElementById(element).textContent =
+ value ? marketFormat(value.currentValue ?? value.close) : "N/A";
+
+}
+
+function displayChange(element,value){
+
+ const el = document.getElementById(element);
+
+ if(!value){
+  el.textContent = "N/A";
+  return;
+ }
+
+ const points = marketNumber(value.change);
+ const percent = marketNumber(value.perChange);
+
+ const pointText =
+ (points > 0 ? "+" : "") + marketFormat(points) + " points";
+
+ const percentText =
+ (percent > 0 ? "+" : "") + marketFormat(percent) + "%";
+
+ el.textContent = pointText + " (" + percentText + ")";
+
+ el.style.color =
+ points >= 0 ? "#35d6a0" : "#ff6262";
+
+}
+
+
+// TOP STOCK TABLE
+
+function marketTable(element,rows,type){
+
+ const box = document.getElementById(element);
+
+ if(!Array.isArray(rows) || !rows.length){
+
+  box.textContent = "Data unavailable";
+
+  return;
+
+ }
+
+ box.innerHTML = `
+ <div style="overflow-x:auto">
+ <table style="width:100%;border-collapse:collapse">
+
+ <thead>
+ <tr>
+ <th>Symbol</th>
+ <th>Company</th>
+ <th>Price</th>
+ <th>Change</th>
+ </tr>
+ </thead>
+
+ <tbody>
+
+ ${rows.slice(0,5).map(stock=>{
+
+  const price =
+  stock.ltp ?? stock.closingPrice ?? stock.lastTradedPrice;
+
+  const change =
+  stock.percentageChange ?? stock.percentChange ?? 0;
+
+  return `
+  <tr>
+  <td>${stock.symbol || "—"}</td>
+  <td>${stock.securityName || "—"}</td>
+  <td>${marketFormat(price)}</td>
+  <td>${marketFormat(change)}%</td>
+  </tr>
+  `;
+
+ }).join("")}
+
+ </tbody>
+ </table>
+ </div>
+ `;
+
+}
+
+
+// LOAD MARKET DASHBOARD
+
+async function loadMarketDashboard(){
+
+ const status = document.getElementById("marketDate");
+
+ status.textContent = "Loading market data...";
+
+ try{
+
+  const [indices,summary,stocks] = await Promise.all([
+
+   marketFetch("indices.json"),
+
+   marketFetch("summary.json"),
+
+   marketFetch("top_stocks.json")
+
+  ]);
+
+
+  // INDEX DATA
+
+  const nepse = marketIndex(indices,"NEPSE Index");
+
+  const sensitive = marketIndex(indices,"Sensitive Index");
+
+  const floatIndex = marketIndex(indices,"Float Index");
+
+
+  displayIndex("nepseIndex",nepse);
+
+  displayIndex("sensitiveIndex",sensitive);
+
+  displayIndex("floatIndex",floatIndex);
+
+  displayChange("nepseChange",nepse);
+
+  displayChange("sensitiveChange",sensitive);
+
+
+  // ADDITIONAL MARKET INDEX
+
+  const sensitiveFloat = marketIndex(indices,"Sensitive Float Index");
+
+  displayIndex("sensitiveFloatIndex",sensitiveFloat);
+
+
+  // ADDITIONAL MARKET STATISTICS
+
+  function marketSummary(detail){
+
+   const item = summary.find(x =>
+    String(x.detail).toLowerCase().includes(detail.toLowerCase())
+   );
+
+   return item ? marketFormat(item.value) : "N/A";
+
+  }
+
+  document.getElementById("totalTransactions").textContent =
+  marketSummary("Total Transactions");
+
+  document.getElementById("totalTradedShares").textContent =
+  marketSummary("Total Traded Shares");
+
+  document.getElementById("totalScrips").textContent =
+  marketSummary("Total Scrips Traded");
+
+
+  // MARKET TURNOVER
+
+  const turnover = summary.find(x =>
+   String(x.detail).toLowerCase().includes("total turnover")
+  );
+
+  document.getElementById("marketTurnover").textContent =
+  turnover ? "Rs. "+marketFormat(turnover.value) : "N/A";
+
+
+  // TOP GAINERS
+
+  marketTable(
+   "topGainers",
+   stocks.top_gainer,
+   "gainer"
+  );
+
+
+  // TOP LOSERS
+
+  marketTable(
+   "topLosers",
+   stocks.top_loser,
+   "loser"
+  );
+
+
+  // TOP TURNOVER
+
+  marketTable(
+   "topTurnover",
+   stocks.top_turnover,
+   "turnover"
+  );
+
+
+  // LATEST DATA DATE
+
+  const latestDate = indices[0]?.generatedTime;
+
+  status.textContent =
+  "Data updated: "+
+  (latestDate ? new Date(latestDate).toLocaleString("en-GB") : "Date unavailable");
+
+ }catch(error){
+
+  console.error("Market Dashboard:",error);
+
+  status.textContent =
+  "Market data load हुन सकेन। पछि फेरि प्रयास गर्नुहोस्।";
+
+ }
+
+}
+
+
+// START DASHBOARD
+
+loadMarketDashboard();
+
+</script>
+
+
+<!-- HISTORICAL PERFORMANCE ENGINE -->
+
+<script>
+
+const HISTORICAL_MANIFEST =
+"https://raw.githubusercontent.com/Shubhamnpk/yonepse/main/data/ltp/manifest.json";
+
+const HISTORICAL_MONTH_URL =
+"https://raw.githubusercontent.com/Shubhamnpk/yonepse/main/data/ltp/monthly/";
+
+let historicalManifest = null;
+let historicalPeriod = "1y";
+let historicalMonthCache = {};
+let historicalLoading = false;
+
+
+// PERIOD SETTINGS
+
+const historicalPeriodNames = {
+ "1y":"1 Year",
+ "6m":"6 Months",
+ "1m":"1 Month",
+ "1w":"1 Week"
+};
+
+
+// FORMAT NPR
+
+function performanceMoney(value){
+
+ return "Rs. " + Number(value).toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ });
+
+}
+
+function performancePercent(value){
+
+ const n = Number(value);
+
+ return (n>0?"+":"")+
+ n.toLocaleString("en-IN",{
+  maximumFractionDigits:2
+ })+"%";
+
+}
+
+
+// DATE HELPERS
+
+function historicalDate(value){
+
+ const parts = value.split("-").map(Number);
+
+ return new Date(Date.UTC(
+  parts[0],
+  parts[1]-1,
+  parts[2]
+ ));
+
+}
+
+function historicalDateString(date){
+
+ return date.toISOString().slice(0,10);
+
+}
+
+function historicalMonthString(date){
+
+ return date.toISOString().slice(0,7);
+
+}
+
+
+// SUBTRACT SELECTED PERIOD
+
+function getHistoricalTargetDate(latestDate){
+
+ const date = historicalDate(latestDate);
+
+ if(historicalPeriod==="1y"){
+  date.setUTCFullYear(date.getUTCFullYear()-1);
+ }
+
+ if(historicalPeriod==="6m"){
+  date.setUTCMonth(date.getUTCMonth()-6);
+ }
+
+ if(historicalPeriod==="1m"){
+  date.setUTCMonth(date.getUTCMonth()-1);
+ }
+
+ if(historicalPeriod==="1w"){
+  date.setUTCDate(date.getUTCDate()-7);
+ }
+
+ return historicalDateString(date);
+
+}
+
+
+// GET REQUIRED MONTHS
+
+function getRequiredHistoricalMonths(targetDate,latestDate){
+
+ const start = historicalDate(targetDate);
+
+ start.setUTCDate(1);
+ start.setUTCMonth(start.getUTCMonth()-1);
+
+ const end = historicalDate(latestDate);
+
+ end.setUTCDate(1);
+
+ const months = [];
+
+ let cursor = new Date(start);
+
+ while(cursor<=end){
+
+  months.push(historicalMonthString(cursor));
+
+  cursor.setUTCMonth(cursor.getUTCMonth()+1);
+
+ }
+
+ return months;
+
+}
+
+
+// LOAD MANIFEST
+
+async function loadHistoricalManifest(){
+
+ if(historicalManifest){
+  return historicalManifest;
+ }
+
+ const response = await fetch(
+  HISTORICAL_MANIFEST,
+  {cache:"no-store"}
+ );
+
+ if(!response.ok){
+  throw new Error("Historical manifest load भएन।");
+ }
+
+ historicalManifest = await response.json();
+
+ return historicalManifest;
+
+}
+
+
+// LOAD MONTH FILE
+
+async function loadHistoricalMonth(month){
+
+ if(historicalMonthCache[month]){
+  return historicalMonthCache[month];
+ }
+
+ const promise = fetch(
+  HISTORICAL_MONTH_URL+month+".json"
+ ).then(async response=>{
+
+  if(!response.ok){
+   throw new Error("Month data unavailable: "+month);
+  }
+
+  return await response.json();
+
+ }).catch(error=>{
+
+  delete historicalMonthCache[month];
+
+  throw error;
+
+ });
+
+ historicalMonthCache[month] = promise;
+
+ return promise;
+
+}
+
+
+// LOAD MONTHS
+
+async function loadHistoricalMonths(months,availableMonths){
+
+ const allowed = new Set(availableMonths);
+
+ const required = months.filter(month=>allowed.has(month));
+
+ const results = await Promise.all(
+  required.map(month=>loadHistoricalMonth(month))
+ );
+
+ return results;
+
+}
+
+
+// BUILD STOCK HISTORY
+
+function buildHistoricalSeries(monthFiles){
+
+ const database = {};
+
+ monthFiles.forEach(file=>{
+
+  if(!file || !file.series || !Array.isArray(file.dates)){
+   return;
+  }
+
+  Object.entries(file.series).forEach(([symbol,rows])=>{
+
+   if(!Array.isArray(rows))return;
+
+   if(!database[symbol]){
+    database[symbol] = [];
+   }
+
+   rows.forEach(row=>{
+
+    if(!Array.isArray(row))return;
+
+    const dateIndex = Number(row[0]);
+    const price = Number(row[1]);
+
+    if(!Number.isFinite(dateIndex))return;
+    if(!Number.isFinite(price) || price<=0)return;
+
+    const date = file.dates[dateIndex];
+
+    if(!date)return;
+
+    database[symbol].push({
+     date:date,
+     price:price
+    });
+
+   });
+
+  });
+
+ });
+
+
+ Object.keys(database).forEach(symbol=>{
+
+  const unique = {};
+
+  database[symbol].forEach(item=>{
+   unique[item.date] = item.price;
+  });
+
+  database[symbol] = Object.entries(unique)
+   .map(([date,price])=>({date,price}))
+   .sort((a,b)=>a.date.localeCompare(b.date));
+
+ });
+
+ return database;
+
+}
+
+
+// GET LAST AVAILABLE PRICE ON OR BEFORE DATE
+
+function getPriceOnOrBefore(rows,targetDate){
+
+ let found = null;
+
+ for(const row of rows){
+
+  if(row.date<=targetDate){
+   found = row;
+  }else{
+   break;
+  }
+
+ }
+
+ return found;
+
+}
+
+
+// CALCULATE PERFORMANCE
+
+function calculateHistoricalPerformance(database,latestDate,targetDate){
+
+ const results = [];
+
+ Object.entries(database).forEach(([symbol,rows])=>{
+
+  if(!rows || rows.length<2)return;
+
+  const current = getPriceOnOrBefore(rows,latestDate);
+
+  const previous = getPriceOnOrBefore(rows,targetDate);
+
+  if(!current || !previous)return;
+
+  if(previous.price<=0)return;
+
+  if(current.date<=previous.date)return;
+
+  const difference = current.price-previous.price;
+
+  const percent = (difference/previous.price)*100;
+
+  results.push({
+
+   symbol:symbol,
+
+   name:companyNames[symbol] || symbol,
+
+   currentPrice:current.price,
+
+   previousPrice:previous.price,
+
+   difference:difference,
+
+   percent:percent,
+
+   currentDate:current.date,
+
+   previousDate:previous.date
+
+  });
+
+ });
+
+ return results;
+
+}
+
+
+// CREATE PERFORMANCE TABLE
+
+function historicalTable(rows,type){
+
+ if(!rows.length){
+
+  return "<p class='performance-note'>यो अवधिको पर्याप्त ऐतिहासिक डेटा उपलब्ध छैन।</p>";
+
+ }
+
+ return `
+
+ <div class="performance-table-wrap">
+
+ <table class="performance-table">
+
+ <thead>
+ <tr>
+ <th>Rank</th>
+ <th>Company</th>
+ <th>Symbol</th>
+ <th>Old Price</th>
+ <th>Current</th>
+ <th>Change Rs.</th>
+ <th>Change %</th>
+ </tr>
+ </thead>
+
+ <tbody>
+
+ ${rows.map((stock,index)=>`
+
+ <tr>
+
+ <td>${index+1}</td>
+
+ <td style="text-align:left">
+ ${stock.name}
+ </td>
+
+ <td>${stock.symbol}</td>
+
+ <td>${format(stock.previousPrice)}</td>
+
+ <td>${format(stock.currentPrice)}</td>
+
+ <td class="${stock.difference>=0?'positive':'negative'}">
+ ${stock.difference>0?'+':''}${format(stock.difference)}
+ </td>
+
+ <td class="${stock.percent>=0?'positive':'negative'}">
+ ${performancePercent(stock.percent)}
+ </td>
+
+ </tr>
+
+ `).join("")}
+
+ </tbody>
+
+ </table>
+
+ </div>
+
+ `;
+
+}
+
+
+// LOAD TOP 10
+
+async function loadHistoricalPerformance(){
+
+ if(historicalLoading)return;
+
+ historicalLoading = true;
+
+ const gainersBox =
+ document.getElementById("historicalGainers");
+
+ const losersBox =
+ document.getElementById("historicalLosers");
+
+ document.getElementById("performanceDate").textContent =
+ "Loading...";
+
+ gainersBox.innerHTML =
+ "<p class='performance-loading'>Historical data loading...</p>";
+
+ losersBox.innerHTML =
+ "<p class='performance-loading'>Historical data loading...</p>";
+
+ try{
+
+  const manifest = await loadHistoricalManifest();
+
+  const latestDate = manifest.latestDate;
+
+  const targetDate =
+  getHistoricalTargetDate(latestDate);
+
+  const availableMonths =
+  manifest.availableMonths || [];
+
+  const requiredMonths =
+  getRequiredHistoricalMonths(targetDate,latestDate);
+
+  const monthFiles =
+  await loadHistoricalMonths(requiredMonths,availableMonths);
+
+  if(!monthFiles.length){
+   throw new Error("Historical monthly data उपलब्ध छैन।");
+  }
+
+  const database =
+  buildHistoricalSeries(monthFiles);
+
+  const results =
+  calculateHistoricalPerformance(
+   database,
+   latestDate,
+   targetDate
+  );
+
+  const gainers = results
+   .filter(x=>x.percent>0)
+   .sort((a,b)=>b.percent-a.percent)
+   .slice(0,10);
+
+  const losers = results
+   .filter(x=>x.percent<0)
+   .sort((a,b)=>a.percent-b.percent)
+   .slice(0,10);
+
+  gainersBox.innerHTML =
+  historicalTable(gainers,"gainer");
+
+  losersBox.innerHTML =
+  historicalTable(losers,"loser");
+
+  document.getElementById("performanceDate").textContent =
+  historicalPeriodNames[historicalPeriod]+
+  " | Latest data: "+latestDate;
+
+  window.historicalStockDatabase = database;
+
+ }catch(error){
+
+  console.error("Historical performance:",error);
+
+  gainersBox.innerHTML =
+  "<p class='performance-note'>Historical data load हुन सकेन। केही समयपछि फेरि प्रयास गर्नुहोस्।</p>";
+
+  losersBox.innerHTML =
+  "<p class='performance-note'>Historical data load हुन सकेन। केही समयपछि फेरि प्रयास गर्नुहोस्।</p>";
+
+  document.getElementById("performanceDate").textContent =
+  "Data unavailable";
+
+ }finally{
+
+  historicalLoading = false;
+
+ }
+
+}
+
+
+// CHANGE PERIOD
+
+function selectPerformancePeriod(period,button){
+
+ historicalPeriod = period;
+
+ document.querySelectorAll(".period-btn").forEach(btn=>{
+  btn.classList.remove("active");
+ });
+
+ button.classList.add("active");
+
+ document.getElementById("performanceSearchResult").style.display =
+ "none";
+
+ loadHistoricalPerformance();
+
+}
+
+
+// SEARCH ANY STOCK
+
+async function searchHistoricalStock(){
+
+ const symbol =
+ document.getElementById("performanceSymbol")
+ .value.trim().toUpperCase();
+
+ const box =
+ document.getElementById("performanceSearchResult");
+
+ if(!symbol){
+  alert("Stock Symbol लेख्नुहोस्।");
+  return;
+ }
+
+ box.style.display = "block";
+
+ box.innerHTML =
+ "<p class='performance-loading'>"+symbol+" को ऐतिहासिक डेटा खोजिँदैछ...</p>";
+
+ try{
+
+  const manifest = await loadHistoricalManifest();
+
+  const latestDate = manifest.latestDate;
+
+  const targetDate =
+  getHistoricalTargetDate(latestDate);
+
+  const months =
+  getRequiredHistoricalMonths(targetDate,latestDate);
+
+  const monthFiles =
+  await loadHistoricalMonths(
+   months,
+   manifest.availableMonths || []
+  );
+
+  const database =
+  buildHistoricalSeries(monthFiles);
+
+  const rows = database[symbol];
+
+  if(!rows || !rows.length){
+
+   box.innerHTML =
+   "<p class='negative'>"+symbol+" को ऐतिहासिक डेटा उपलब्ध छैन। Symbol सही छ कि जाँच गर्नुहोस्।</p>";
+
+   return;
+
+  }
+
+  const current =
+  getPriceOnOrBefore(rows,latestDate);
+
+  const previous =
+  getPriceOnOrBefore(rows,targetDate);
+
+  if(!current || !previous || previous.price<=0 ||
+     current.date<=previous.date){
+
+   box.innerHTML =
+   "<p class='negative'>"+symbol+" को छनोट गरिएको अवधिको पर्याप्त डेटा उपलब्ध छैन।</p>";
+
+   return;
+
+  }
+
+  const difference =
+  current.price-previous.price;
+
+  const percent =
+  (difference/previous.price)*100;
+
+  const name =
+  companyNames[symbol] || symbol;
+
+  box.innerHTML = `
+
+  <h3>${name} (${symbol})</h3>
+
+  <div class="performance-result-grid">
+
+   <div>
+    <div class="label">Current Price</div>
+    <div class="performance-number">
+    ${performanceMoney(current.price)}
+    </div>
+   </div>
+
+   <div>
+    <div class="label">Previous Price</div>
+    <div class="performance-number">
+    ${performanceMoney(previous.price)}
+    </div>
+   </div>
+
+   <div>
+    <div class="label">Price Difference</div>
+    <div class="performance-number ${difference>=0?'positive':'negative'}">
+    ${difference>0?'+':''}${performanceMoney(difference)}
+    </div>
+   </div>
+
+   <div>
+    <div class="label">Percentage Change</div>
+    <div class="performance-number ${percent>=0?'positive':'negative'}">
+    ${performancePercent(percent)}
+    </div>
+   </div>
+
+  </div>
+
+  <p class="performance-note">
+  Previous data: ${previous.date}
+  <br>
+  Latest data: ${current.date}
+  <br>
+  Period: ${historicalPeriodNames[historicalPeriod]}
+  </p>
+
+  `;
+
+ }catch(error){
+
+  console.error("Historical stock search:",error);
+
+  box.innerHTML =
+  "<p class='negative'>डेटा खोज्न सकिएन। पछि फेरि प्रयास गर्नुहोस्।</p>";
+
+ }
+
+}
+
+
+// INITIAL HISTORICAL LOAD
+
+loadHistoricalPerformance();
+
+</script>
+
+</body>
+</html>
