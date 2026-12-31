@@ -1,8 +1,8 @@
-const CACHE_NAME = "nepse-ai-pro-v1";
+const CACHE_NAME = "nepse-ai-pro-v2";
 
 const APP_FILES = [
   "./",
-  "./index.html",
+  "./index-new.html",
   "./manifest.json",
   "./icon.svg"
 ];
@@ -47,7 +47,7 @@ self.addEventListener("fetch", event => {
       })
       .catch(() =>
         caches.match(event.request).then(cached =>
-          cached || caches.match("./index.html")
+          cached || caches.match("./index-new.html")
         )
       )
   );
