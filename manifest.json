@@ -2,7 +2,7 @@
   "name": "NEPSE AI PRO",
   "short_name": "NEPSE AI PRO",
   "description": "Nepal Stock Market Analysis App",
-  "start_url": "./",
+  "start_url": "./index-new.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1220",
